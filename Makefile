@@ -1,7 +1,7 @@
 PYTHON ?= python3
 EXTRACT_OUT ?= build/extracted
 
-.PHONY: all score figures tables reports verify extract benchmark clean help
+.PHONY: all score figures figures-no-titles tables reports verify extract benchmark clean help
 
 ## all: rebuild every figure and table from the committed data (free, ~1 min)
 all: score figures tables
@@ -15,6 +15,12 @@ figures:
 	$(PYTHON) -m gatebench.plot_figures
 	$(PYTHON) -m gatebench.plot_cost_time
 	$(PYTHON) -m gatebench.plot_single_model_ga
+
+## figures-no-titles: the same figures without titles -> figures/no_titles/
+figures-no-titles:
+	$(PYTHON) -m gatebench.plot_figures --no-titles
+	$(PYTHON) -m gatebench.plot_cost_time --no-titles
+	$(PYTHON) -m gatebench.plot_single_model_ga --no-titles
 
 ## tables: regenerate Tables I and II -> tables/cost_time_tables.tex
 tables:

@@ -10,7 +10,9 @@ questions that were never queried) are excluded from the sum.
 Cost and time are the figures reported by the API provider for each
 generation; see data/README.md.
 
-Run:  python -m gatebench.plot_cost_time
+Run:  python -m gatebench.plot_cost_time [--no-titles]
+
+--no-titles omits the titles and writes to figures/no_titles/ instead.
 """
 
 from __future__ import annotations
@@ -23,12 +25,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from gatebench.config import (
-    EXAM_DURATION_MIN, FIGURES_DIR, MODEL_DIR_LABELS, MODELS, PAPERS,
+    EXAM_DURATION_MIN, MODEL_DIR_LABELS, MODELS, PAPERS,
     RESULTS_DIR, YEARS,
 )
 from gatebench.plotstyle import (
     BASE_WIDTH, BLUE, LABEL_SIZE, LEGEND_SIZE, NARROW, ORANGE, TICK_SIZE,
-    TITLE_SIZE, VALUE_SIZE as REGULAR_VALUE_SIZE, outline,
+    TITLE_SIZE, VALUE_SIZE as REGULAR_VALUE_SIZE, figure_args, outline,
 )
 
 SUPTITLE_SIZE = 26
@@ -88,8 +90,9 @@ def compute_averages_by_paper(field: str) -> dict[tuple[str, str], float]:
     return {k: (v[0] / v[1] if v[1] else 0.0) for k, v in sums.items()}
 
 
-def plot_grid(fname, title, ylabel, averages, fmt, ylim=None,
+def plot_grid(outdir, fname, title, ylabel, averages, fmt, ylim=None,
               reference_line=None, reference_label=None):
+    """title=None draws no figure suptitle (per-paper panel labels stay)."""
     x = np.arange(len(MODELS))
     fig, axes = plt.subplots(3, 2, figsize=(14, 15))
     axes = axes.flatten()
@@ -141,16 +144,18 @@ def plot_grid(fname, title, ylabel, averages, fmt, ylim=None,
         ax.tick_params(axis="both", labelsize=TICK_SIZE)
         ax.legend(loc="best", fontsize=LEGEND_SIZE)
 
-    fig.suptitle(title, fontsize=SUPTITLE_SIZE)
-    fig.tight_layout(rect=[0, 0, 1, 0.97])
-    FIGURES_DIR.mkdir(exist_ok=True)
-    path = FIGURES_DIR / fname
+    if title:
+        fig.suptitle(title, fontsize=SUPTITLE_SIZE)
+        fig.tight_layout(rect=[0, 0, 1, 0.97])
+    else:
+        fig.tight_layout()
+    path = outdir / fname
     fig.savefig(path, dpi=300)
     plt.close(fig)
     print("Saved", path)
 
 
-def plot_single_regular(fname, title, categories, series, xlabel, ylabel, *,
+def plot_single_regular(outdir, fname, title, categories, series, xlabel, ylabel, *,
                         width, fmt, legend_loc="best", rotation=45):
     """Single-panel bar chart at the full-size, scale-aware label size, with
     overflow-safe placement: a bar too short for the label to fit inside puts
@@ -185,7 +190,8 @@ def plot_single_regular(fname, title, categories, series, xlabel, ylabel, *,
                         rotation=90, fontsize=value_size, fontweight="bold",
                         color="white", zorder=6, path_effects=outline(scale))
 
-    ax.set_title(title, fontsize=TITLE_SIZE * scale)
+    if title:
+        ax.set_title(title, fontsize=TITLE_SIZE * scale)
     ax.set_xlabel(xlabel, fontsize=LABEL_SIZE * scale)
     ax.set_ylabel(ylabel, fontsize=LABEL_SIZE * scale)
     ax.set_xticks(x)
@@ -194,27 +200,31 @@ def plot_single_regular(fname, title, categories, series, xlabel, ylabel, *,
     ax.legend(loc=legend_loc, fontsize=LEGEND_SIZE * scale)
 
     fig.tight_layout()
-    FIGURES_DIR.mkdir(exist_ok=True)
-    path = FIGURES_DIR / fname
+    path = outdir / fname
     fig.savefig(path, dpi=300)
     plt.close(fig)
     print("Saved", path)
 
 
 def main() -> None:
+    _, outdir, show_titles = figure_args(__doc__.strip().splitlines()[0])
+
+    def T(title):
+        return title if show_titles else None
+
     cost_total = compute_totals("generation_cost")
     # Minutes, not seconds: a total over 65 questions would otherwise produce
     # unwieldy 5-digit bar labels.
     time_total_min = {k: v / 60 for k, v in compute_totals("generation_time_s").items()}
 
     plot_grid(
-        "combined_model_comparison_2025_vs_2026_cost.png",
-        "TOTAL GENERATION COST BY PAPER (2025 VS 2026)",
+        outdir, "combined_model_comparison_2025_vs_2026_cost.png",
+        T("TOTAL GENERATION COST BY PAPER (2025 VS 2026)"),
         "TOTAL COST (USD)", cost_total, fmt=".2f",
     )
     plot_grid(
-        "combined_model_comparison_2025_vs_2026_time.png",
-        "TOTAL GENERATION TIME BY PAPER (2025 VS 2026)",
+        outdir, "combined_model_comparison_2025_vs_2026_time.png",
+        T("TOTAL GENERATION TIME BY PAPER (2025 VS 2026)"),
         "TOTAL TIME (min)", time_total_min, fmt=".2f",
         reference_line=EXAM_DURATION_MIN,
         reference_label=f"{EXAM_DURATION_MIN} min (exam duration)",
@@ -224,8 +234,8 @@ def main() -> None:
     cost_avg_by_paper = compute_averages_by_paper("generation_cost")
 
     plot_single_regular(
-        "modelwise_cost_2025_vs_2026.png",
-        "AVERAGE GENERATION COST PER QUESTION BY MODEL (2025 VS 2026)", MODELS,
+        outdir, "modelwise_cost_2025_vs_2026.png",
+        T("AVERAGE GENERATION COST PER QUESTION BY MODEL (2025 VS 2026)"), MODELS,
         [(year, {"2025": BLUE, "2026": ORANGE}[year],
           [cost_avg_by_model.get((m, year), 0.0) for m in MODELS])
          for year in YEARS],
@@ -233,8 +243,8 @@ def main() -> None:
         legend_loc="upper right")
 
     plot_single_regular(
-        "subjectwise_cost_2025_vs_2026.png",
-        "AVERAGE GENERATION COST PER QUESTION BY TEST PAPER (2025 VS 2026)", PAPERS,
+        outdir, "subjectwise_cost_2025_vs_2026.png",
+        T("AVERAGE GENERATION COST PER QUESTION BY TEST PAPER (2025 VS 2026)"), PAPERS,
         [(year, {"2025": BLUE, "2026": ORANGE}[year],
           [cost_avg_by_paper.get((p, year), 0.0) for p in PAPERS])
          for year in YEARS],

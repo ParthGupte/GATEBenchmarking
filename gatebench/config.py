@@ -17,6 +17,9 @@ AIR1_PATH = DATA / "air1_scores.json"
 
 RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = ROOT / "figures"
+# Title-free copies of every figure (for captioned use in the paper), written
+# by the plotting scripts when run with --no-titles.
+NO_TITLE_FIGURES_DIR = FIGURES_DIR / "no_titles"
 TABLES_DIR = ROOT / "tables"
 
 # Where the extraction scripts WRITE. Set GATEBENCH_EXTRACT_OUT to redirect

@@ -3,28 +3,37 @@ Supplementary figure: General Aptitude vs subject marks-percent for a single
 model, one bar group per test paper. Same style as the aggregated GA figures
 (Figures 7 and 8), restricted to one model instead of all seven.
 
-Run:  python -m gatebench.plot_single_model_ga [model_dir]
+Run:  python -m gatebench.plot_single_model_ga [model_dir] [--no-titles]
 
 model_dir defaults to gpt-5.5-20260423 and must be a directory name under
-data/responses/.
+data/responses/. --no-titles omits the title and writes to
+figures/no_titles/ instead.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from collections import defaultdict
 
 from gatebench.config import (
-    FIGURES_DIR, MODEL_DIR_LABELS, PAPERS, RESULTS_DIR, YEARS,
+    MODEL_DIR_LABELS, PAPERS, RESULTS_DIR, YEARS,
 )
-from gatebench.plotstyle import BLUE, ORANGE, RED, TEAL, WIDE, grouped_bar
+from gatebench.plotstyle import (
+    BLUE, ORANGE, RED, TEAL, WIDE, figure_args, grouped_bar,
+)
 
 DEFAULT_MODEL = "gpt-5.5-20260423"
 
 
 def main() -> None:
-    model_dir = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_MODEL
+    parser = argparse.ArgumentParser(
+        description="General Aptitude vs subject score for a single model.")
+    parser.add_argument("model_dir", nargs="?", default=DEFAULT_MODEL,
+                        help=f"directory under data/responses/ (default: {DEFAULT_MODEL})")
+    args, outdir, show_titles = figure_args("", parser)
+    model_dir = args.model_dir
     if model_dir not in MODEL_DIR_LABELS:
         sys.exit(f"Unknown model_dir {model_dir!r}. Choices: {sorted(MODEL_DIR_LABELS)}")
     label = MODEL_DIR_LABELS[model_dir]
@@ -45,11 +54,11 @@ def main() -> None:
         obtained, possible = agg[(paper, year, group)]
         return 100 * obtained / possible if possible else 0.0
 
-    FIGURES_DIR.mkdir(exist_ok=True)
     grouped_bar(
-        str(FIGURES_DIR),
+        str(outdir),
         f"{model_dir}_ga_vs_subject_2025_vs_2026.png",
-        f"{label} GENERAL APTITUDE VS SUBJECT SCORE (%) (2025 VS 2026)",
+        f"{label} GENERAL APTITUDE VS SUBJECT SCORE (%) (2025 VS 2026)"
+        if show_titles else None,
         PAPERS,
         [("GA 2025", BLUE, [pct(p, "2025", "GA") for p in PAPERS]),
          ("SUBJECT 2025", TEAL, [pct(p, "2025", "SUBJECT") for p in PAPERS]),

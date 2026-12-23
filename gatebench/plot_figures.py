@@ -8,7 +8,9 @@ MCQ answers and counts voided "marks to all" questions as full marks.
 
 AIR-1 scores are external reference data read from data/air1_scores.json.
 
-Run:  python -m gatebench.plot_figures
+Run:  python -m gatebench.plot_figures [--no-titles]
+
+--no-titles omits the titles and writes to figures/no_titles/ instead.
 """
 
 from __future__ import annotations
@@ -21,11 +23,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from gatebench.config import (
-    AIR1_PATH, FIGURES_DIR, MODEL_DIR_LABELS, MODELS, PAPERS, RESULTS_DIR, YEARS,
+    AIR1_PATH, MODEL_DIR_LABELS, MODELS, PAPERS, RESULTS_DIR, YEARS,
 )
 from gatebench.plotstyle import (
     BLUE, GREEN, LABEL_SIZE, LEGEND_SIZE, NARROW, ORANGE, PURE_GREEN, RED, TEAL,
-    TICK_SIZE, TITLE_SIZE, WIDE, grouped_bar, outline,
+    TICK_SIZE, TITLE_SIZE, WIDE, figure_args, grouped_bar, outline,
 )
 
 QTYPES = ["MCQ", "MSQ", "NAT"]
@@ -107,7 +109,7 @@ def compute_all():
     }
 
 
-def plot_paper_model_grid(score_by_paper_model_year, air1):
+def plot_paper_model_grid(score_by_paper_model_year, air1, outdir, show_titles=True):
     """Figure 1: 3x2 per-paper model-vs-AIR-1 comparison grid."""
     BAR_WIDTH = 0.4
     YLIM = (30, 100)
@@ -149,23 +151,30 @@ def plot_paper_model_grid(score_by_paper_model_year, air1):
                   [f"AIR-1 (2026): {air1_score:.2f}", "2025", "2026"],
                   loc="lower left", fontsize=LEGEND_SIZE)
 
-    fig.suptitle("MODEL COMPARISON ACROSS PAPERS (2025 VS 2026 VS AIR-1)",
-                 fontsize=SUPTITLE_SIZE)
-    fig.tight_layout(rect=[0, 0, 1, 0.97])
-    path = FIGURES_DIR / "combined_model_comparison_2025_vs_2026_vs_air1_3x2.png"
+    if show_titles:
+        fig.suptitle("MODEL COMPARISON ACROSS PAPERS (2025 VS 2026 VS AIR-1)",
+                     fontsize=SUPTITLE_SIZE)
+        fig.tight_layout(rect=[0, 0, 1, 0.97])
+    else:
+        fig.tight_layout()
+    path = outdir / "combined_model_comparison_2025_vs_2026_vs_air1_3x2.png"
     fig.savefig(path, dpi=300)
     plt.close(fig)
     print("Saved", path)
 
 
 def main() -> None:
-    FIGURES_DIR.mkdir(exist_ok=True)
-    out = str(FIGURES_DIR)
+    _, outdir, show_titles = figure_args(__doc__.strip().splitlines()[0])
+    out = str(outdir)
+
+    def T(title):
+        return title if show_titles else None
+
     data = compute_all()
     air1 = load_air1()
 
     # --- Figure 1 ----------------------------------------------------------
-    plot_paper_model_grid(data["score_by_paper_model_year"], air1)
+    plot_paper_model_grid(data["score_by_paper_model_year"], air1, outdir, show_titles)
 
     # --- Figure 2: average performance per test paper ----------------------
     subject_series = [(year, {"2025": BLUE, "2026": ORANGE}[year],
@@ -174,8 +183,8 @@ def main() -> None:
     subject_series.append(("AIR-1 (2026)", PURE_GREEN, [air1[p] for p in PAPERS]))
     grouped_bar(
         out, "subject_average_across_models_2025_vs_2026.png",
-        "AVERAGE PERFORMANCE ACROSS MODELS BY TEST PAPERS\n"
-        "(2025 VS 2026 VS AIR-1)",
+        T("AVERAGE PERFORMANCE ACROSS MODELS BY TEST PAPERS\n"
+          "(2025 VS 2026 VS AIR-1)"),
         PAPERS, subject_series,
         "TEST PAPERS", "AVERAGE SCORE (%)", width=0.25, fmt=".2f",
         ylim=(30, 100), rotation=0, **NARROW)
@@ -192,14 +201,14 @@ def main() -> None:
 
     grouped_bar(
         out, "paperwise_image_vs_noimage_2025_vs_2026.png",
-        "PAPERWISE IMAGE VS NO IMAGE SCORE (2025 VS 2026)", PAPERS,
+        T("PAPERWISE IMAGE VS NO IMAGE SCORE (2025 VS 2026)"), PAPERS,
         [(label, color, [data["img_score_by_paper_year"].get((p, year, group), 0.0) for p in PAPERS])
          for label, color, year, group in img_series_specs],
         "TEST PAPERS", "AVERAGE SCORE (%)", width=0.18, ylim=(0, 100), **WIDE)
 
     grouped_bar(
         out, "modelwise_image_vs_noimage_2025_vs_2026.png",
-        "MODELWISE IMAGE VS NO IMAGE SCORE (2025 VS 2026)", MODELS,
+        T("MODELWISE IMAGE VS NO IMAGE SCORE (2025 VS 2026)"), MODELS,
         [(label, color, [data["img_score_by_model_year"].get((m, year, group), 0.0) for m in MODELS])
          for label, color, year, group in img_series_specs],
         "MODEL", "AVERAGE SCORE (%)", width=0.18, ylim=(0, 100), **WIDE)
@@ -209,14 +218,14 @@ def main() -> None:
 
     grouped_bar(
         out, "modelwise_question_type_accuracy.png",
-        "MODELWISE QUESTION TYPE SCORE", MODELS,
+        T("MODELWISE QUESTION TYPE SCORE"), MODELS,
         list(zip(QTYPES, QCOLORS,
                  [[data["qtype_score_by_model"].get((m, qt), 0.0) for m in MODELS] for qt in QTYPES])),
         "MODEL", "AVERAGE SCORE (%)", width=0.8 / 3, ylim=(0, 100), **WIDE)
 
     grouped_bar(
         out, "paperwise_question_type_accuracy.png",
-        "PAPERWISE QUESTION TYPE SCORE", PAPERS,
+        T("PAPERWISE QUESTION TYPE SCORE"), PAPERS,
         list(zip(QTYPES, QCOLORS,
                  [[data["qtype_score_by_paper"].get((p, qt), 0.0) for p in PAPERS] for qt in QTYPES])),
         "TEST PAPERS", "AVERAGE SCORE (%)", width=0.8 / 3, ylim=(0, 100), **WIDE)
@@ -233,7 +242,7 @@ def main() -> None:
 
     grouped_bar(
         out, "modelwise_ga_vs_subject_2025_vs_2026.png",
-        "MODELWISE GENERAL APTITUDE VS SUBJECT SCORE (%) (2025 VS 2026)",
+        T("MODELWISE GENERAL APTITUDE VS SUBJECT SCORE (%) (2025 VS 2026)"),
         MODELS,
         [(label, color, [data["ga_by_model_year"].get((m, year, group), 0.0) for m in MODELS])
          for label, color, year, group in ga_series_specs],
@@ -241,7 +250,7 @@ def main() -> None:
 
     grouped_bar(
         out, "subjectwise_ga_vs_subject_2025_vs_2026.png",
-        "SUBJECTWISE GENERAL APTITUDE VS SUBJECT SCORE (%) (2025 VS 2026)",
+        T("SUBJECTWISE GENERAL APTITUDE VS SUBJECT SCORE (%) (2025 VS 2026)"),
         PAPERS,
         [(label, color, [data["ga_by_paper_year"].get((p, year, group), 0.0) for p in PAPERS])
          for label, color, year, group in ga_series_specs],
@@ -250,7 +259,7 @@ def main() -> None:
     # --- Figure 9: overall model performance -------------------------------
     grouped_bar(
         out, "overall_model_performance_2025_vs_2026.png",
-        "OVERALL MODEL PERFORMANCE: 2025 VS 2026", MODELS,
+        T("OVERALL MODEL PERFORMANCE: 2025 VS 2026"), MODELS,
         [(year, {"2025": BLUE, "2026": ORANGE}[year],
           [data["score_by_model_year"][(m, year)] for m in MODELS])
          for year in YEARS],

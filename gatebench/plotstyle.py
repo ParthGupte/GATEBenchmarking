@@ -10,7 +10,9 @@ saturated bars.
 
 from __future__ import annotations
 
+import argparse
 import os
+from pathlib import Path
 
 import matplotlib
 
@@ -29,6 +31,27 @@ LABEL_SIZE = 20
 TICK_SIZE = 20
 LEGEND_SIZE = 20
 VALUE_SIZE = 20
+
+
+def figure_args(description: str, parser: argparse.ArgumentParser | None = None):
+    """Parse the options shared by every plotting script.
+
+    Returns (args, outdir, show_titles). With --no-titles the figure and
+    sub-figure titles are omitted (per-panel paper labels in the 3x2 grids
+    are kept, since they identify the panels) and the output goes to
+    figures/no_titles/ instead of figures/.
+    """
+    from gatebench.config import FIGURES_DIR, NO_TITLE_FIGURES_DIR
+
+    if parser is None:
+        parser = argparse.ArgumentParser(description=description)
+    parser.add_argument(
+        "--no-titles", action="store_true",
+        help="omit figure titles and write to figures/no_titles/")
+    args = parser.parse_args()
+    outdir = Path(NO_TITLE_FIGURES_DIR if args.no_titles else FIGURES_DIR)
+    outdir.mkdir(parents=True, exist_ok=True)
+    return args, outdir, not args.no_titles
 
 
 def outline(scale=1.0):
@@ -56,7 +79,7 @@ def label_bars(ax, bars, fmt, scale=1.0):
 def grouped_bar(outdir, fname, title, categories, series, xlabel, ylabel, *,
                 figsize, width, linewidth, fmt, ylim=None,
                 legend_loc="lower left", rotation=45):
-    """series: list of (label, colour, values)."""
+    """series: list of (label, colour, values). title=None draws no title."""
     x = np.arange(len(categories))
     n = len(series)
     offsets = (np.arange(n) - (n - 1) / 2) * width
@@ -70,7 +93,8 @@ def grouped_bar(outdir, fname, title, categories, series, xlabel, ylabel, *,
 
     if ylim is not None:
         ax.set_ylim(*ylim)
-    ax.set_title(title, fontsize=TITLE_SIZE * scale)
+    if title:
+        ax.set_title(title, fontsize=TITLE_SIZE * scale)
     ax.set_xlabel(xlabel, fontsize=LABEL_SIZE * scale)
     ax.set_ylabel(ylabel, fontsize=LABEL_SIZE * scale)
     ax.set_xticks(x)

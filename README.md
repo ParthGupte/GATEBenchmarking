@@ -57,12 +57,26 @@ Supplementary, not in the paper: `combined_model_comparison_2025_vs_2026_cost.pn
 `..._time.png`, `modelwise_cost_2025_vs_2026.png`, `subjectwise_cost_2025_vs_2026.png`
 (graphical companions to Tables I and II) and a single-model GA breakdown.
 
+### Figures without titles
+
+`make figures-no-titles` writes a title-free copy of every figure above to
+`figures/no_titles/`, under the same filenames, for use where a caption carries the title.
+The 3×2 grid figures drop only the overall title and keep the per-paper panel labels (CS1,
+CS2, …). Each plotting script takes the same flag on its own:
+
+```bash
+python -m gatebench.plot_figures --no-titles
+python -m gatebench.plot_cost_time --no-titles
+python -m gatebench.plot_single_model_ga [model_dir] --no-titles
+```
+
 ### Commands
 
 ```bash
 make all        # score -> figures -> tables. The headline command.
 make score      # grade data/responses/ against the answer keys -> results/
 make figures    # Figures 1-9 and the cost/time figures -> figures/
+make figures-no-titles  # the same figures without titles -> figures/no_titles/
 make tables     # Tables I and II -> tables/cost_time_tables.tex
 make reports    # per-question spreadsheet + qualitative dumps -> reports/
 make verify     # dataset invariants + re-parse the PDFs to check extraction
@@ -199,6 +213,7 @@ data/
   air1_scores.json             official AIR-1 topper scores (external reference)
 results/<model>/<year>/*.json  grading outcome per question (derived, rebuilt by `make score`)
 figures/                       the paper's figures
+  no_titles/                   the same figures without titles (`make figures-no-titles`)
 tables/                        the paper's LaTeX tables
 reports/                       spreadsheet and qualitative dumps (`make reports`)
 gatebench/                     all code
