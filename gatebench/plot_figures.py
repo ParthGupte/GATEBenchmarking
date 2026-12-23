@@ -19,15 +19,15 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 from gatebench.config import (
     AIR1_PATH, MODEL_DIR_LABELS, MODELS, PAPERS, RESULTS_DIR, YEARS,
 )
 from gatebench.plotstyle import (
-    BLUE, GREEN, LABEL_SIZE, LEGEND_SIZE, NARROW, ORANGE, PURE_GREEN, RED, TEAL,
-    TICK_SIZE, TITLE_SIZE, WIDE, figure_args, grouped_bar, outline,
+    BLUE, GREEN, GRID_FIGSIZE, NARROW, ORANGE, PURE_GREEN, RED, TEAL, WIDE,
+    bar_style, figure_args, figure_legend, finish, grouped_bar, new_figure,
+    style_axes,
 )
 
 QTYPES = ["MCQ", "MSQ", "NAT"]
@@ -110,57 +110,35 @@ def compute_all():
 
 
 def plot_paper_model_grid(score_by_paper_model_year, air1, outdir, show_titles=True):
-    """Figure 1: 3x2 per-paper model-vs-AIR-1 comparison grid."""
+    """Figure 1: 3x2 per-paper model-vs-AIR-1 comparison grid.
+
+    One legend is shared by all six panels; each panel's AIR-1 score is
+    given in its title, since it differs per paper."""
     BAR_WIDTH = 0.4
     YLIM = (30, 100)
-    SUPTITLE_SIZE = 26
-    # Smaller than the other figures' 20: short bars need a label that fits.
-    VALUE_SIZE = 13
 
-    x = np.arange(len(MODELS))
-    fig, axes = plt.subplots(3, 2, figsize=(14, 15))
-    axes = axes.flatten()
-
-    for ax, paper in zip(axes, PAPERS):
+    fig, axes = new_figure(GRID_FIGSIZE, 3, 2)
+    labelled = []
+    for ax, paper in zip(axes.flatten(), PAPERS):
         air1_score = air1[paper]
         vals_2025 = [score_by_paper_model_year[(paper, m, "2025")] for m in MODELS]
         vals_2026 = [score_by_paper_model_year[(paper, m, "2026")] for m in MODELS]
 
-        line = ax.axhline(air1_score, color="black", linestyle="--", linewidth=3, zorder=5)
-        bars_2025 = ax.bar(x - BAR_WIDTH / 2, vals_2025, BAR_WIDTH,
-                           label="2025", color=BLUE, edgecolor="black")
-        bars_2026 = ax.bar(x + BAR_WIDTH / 2, vals_2026, BAR_WIDTH,
-                           label="2026", color=ORANGE, edgecolor="black")
+        x = style_axes(ax, MODELS, "MODEL", "SCORE (%)")
+        line = ax.axhline(air1_score, color="black", linestyle="--",
+                          linewidth=1.5, zorder=5)
+        bars_2025 = ax.bar(x - BAR_WIDTH / 2, vals_2025, BAR_WIDTH, **bar_style(BLUE))
+        bars_2026 = ax.bar(x + BAR_WIDTH / 2, vals_2026, BAR_WIDTH, **bar_style(ORANGE))
+        labelled += [(ax, bars_2025, ".2f"), (ax, bars_2026, ".2f")]
 
-        for bars in (bars_2025, bars_2026):
-            for bar in bars:
-                ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() - 1.5,
-                        f"{bar.get_height():.2f}", ha="center", va="top",
-                        rotation=90, fontsize=VALUE_SIZE, fontweight="bold",
-                        color="white", zorder=6, path_effects=outline())
-
-        ax.set_title(paper, fontsize=TITLE_SIZE)
-        ax.set_xlabel("MODEL", fontsize=LABEL_SIZE)
-        ax.set_ylabel("SCORE (%)", fontsize=LABEL_SIZE)
+        ax.set_title(f"{paper} (AIR-1 2026: {air1_score:.2f})")
         ax.set_ylim(*YLIM)
         ax.set_yticks(np.arange(YLIM[0], YLIM[1] + 1, 10))
-        ax.set_xticks(x)
-        ax.set_xticklabels(MODELS, rotation=45, ha="right")
-        ax.tick_params(axis="both", labelsize=TICK_SIZE)
-        ax.legend([line, bars_2025, bars_2026],
-                  [f"AIR-1 (2026): {air1_score:.2f}", "2025", "2026"],
-                  loc="lower left", fontsize=LEGEND_SIZE)
 
-    if show_titles:
-        fig.suptitle("MODEL COMPARISON ACROSS PAPERS (2025 VS 2026 VS AIR-1)",
-                     fontsize=SUPTITLE_SIZE)
-        fig.tight_layout(rect=[0, 0, 1, 0.97])
-    else:
-        fig.tight_layout()
-    path = outdir / "combined_model_comparison_2025_vs_2026_vs_air1_3x2.png"
-    fig.savefig(path, dpi=300)
-    plt.close(fig)
-    print("Saved", path)
+    figure_legend(
+        fig, [bars_2025, bars_2026, line], ["2025", "2026", "AIR-1 (2026)"],
+        "MODEL COMPARISON ACROSS PAPERS (2025 VS 2026 VS AIR-1)" if show_titles else None)
+    finish(fig, outdir, "combined_model_comparison_2025_vs_2026_vs_air1_3x2.png", labelled)
 
 
 def main() -> None:
@@ -264,7 +242,7 @@ def main() -> None:
           [data["score_by_model_year"][(m, year)] for m in MODELS])
          for year in YEARS],
         "MODEL", "AVERAGE SCORE (%)", width=0.35, fmt=".2f",
-        ylim=(30, 100), legend_loc="lower left", **NARROW)
+        ylim=(30, 100), **NARROW)
 
 
 if __name__ == "__main__":

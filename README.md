@@ -41,6 +41,14 @@ benchmarking both years.
 
 Each figure below is written to `figures/` by `make figures`.
 
+The figures are drawn at their final print size, the full 174 mm text width of a two-column
+journal page, and exported as 600 dpi PNGs. Font sizes are therefore the sizes that appear in
+print: 10 pt for axis labels, tick labels, legends and panel titles, 11 pt for figure titles
+and 8 pt for the values on the bars. Every bar series has a hatch pattern as well as a
+colour, and each colour always uses the same pattern, so the figures still work in
+black-and-white print and for colour-blind readers. The styling lives in
+`gatebench/plotstyle.py`.
+
 | Paper | File |
 |---|---|
 | **Fig. 1** — per-paper model scores vs AIR-1 | `combined_model_comparison_2025_vs_2026_vs_air1_3x2.png` |
