@@ -22,11 +22,11 @@ keywords:
   - GATE
 preferred-citation:
   type: unpublished
-  title: "And the AIR-1 in GATE goes to..."
+  title: "GATE-Bench: Benchmarking LLMs for Graduate Aptitude Test in Engineering"
   authors:
     - family-names: Gupte
       given-names: Parth
     - family-names: Seelamantula
       given-names: Chandra Sekhar
   year: 2026
-  notes: "Manuscript under review at IEEE Transactions on Education."
+  notes: "Manuscript under review at Transactions of the Indian National Academy of Engineering."

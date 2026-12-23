@@ -5,11 +5,12 @@ Engineering (GATE)** — six test papers from 2025 and 2026, 65 questions each, 
 the official GATE marking scheme and compared against the All India Rank 1 (AIR-1) human
 topper.
 
-This repository contains everything behind the paper *"And the AIR-1 in GATE goes to..."*
-(Gupte & Seelamantula, manuscript under review at IEEE Transactions on Education): the
-question-extraction code, the extracted question bank and official answer keys, **every raw
-model response including its reasoning trace**, the grading pipeline, and the generators for
-all nine figures and both tables.
+This repository contains everything behind the paper *"GATE-Bench: Benchmarking LLMs for
+Graduate Aptitude Test in Engineering"* (Gupte & Seelamantula, manuscript under review at
+*Transactions of the Indian National Academy of Engineering*): the question-extraction code,
+the extracted question bank and official answer keys, **every raw model response including
+its reasoning trace**, the grading pipeline, and the generators for all nine figures and
+both tables.
 
 ```bash
 pip install -r requirements.txt
@@ -223,9 +224,9 @@ gatebench/                     all code
 
 ## Citing
 
-See [`CITATION.cff`](CITATION.cff). The paper is currently under review at *IEEE
-Transactions on Education*; this README will be updated with the full reference once it is
-published.
+See [`CITATION.cff`](CITATION.cff). The paper is currently under review at *Transactions of the
+Indian National Academy of Engineering*; this README will be updated with the full reference
+once it is published.
 
 ## Licence
 
